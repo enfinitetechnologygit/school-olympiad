@@ -157,6 +157,7 @@ export default function SchoolDashboard({ user, onLogout }: SchoolDashboardProps
             <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
               <RosterTab
                 school={school}
+                onImported={fetchSchoolData}
                 students={students}
                 filteredStudents={filteredStudents}
                 searchTerm={searchTerm}

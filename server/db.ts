@@ -80,6 +80,9 @@ export async function initializeDatabase() {
     console.log("Successfully connected to MongoDB database!");
     dbConnected = true;
 
+    // Allow connecting to an existing database without changing its records or indexes at startup.
+    const skipStartupWrites = process.env.MONGODB_SKIP_STARTUP_WRITES === "true";
+    if (!skipStartupWrites) {
     // Create collections and verify indexes
     const collections = await db.listCollections().toArray();
     const collectionNames = collections.map(c => c.name);
@@ -136,6 +139,7 @@ export async function initializeDatabase() {
 
 
     console.log("Database collections and indexes checked/created.");
+    }
 
     // Load state from DB tables at startup if database is connected
     const schoolsCount = await db.collection("schools").countDocuments();
@@ -145,7 +149,7 @@ export async function initializeDatabase() {
         const { _id, ...schoolData } = doc;
         return schoolData as any;
       }));
-    } else {
+    } else if (!skipStartupWrites) {
       // Seed schools table with defaultSchools
       for (const s of defaultSchools) {
         await db.collection("schools").updateOne(
@@ -163,7 +167,7 @@ export async function initializeDatabase() {
         const { _id, ...studentData } = doc;
         return studentData as any;
       }));
-    } else {
+    } else if (!skipStartupWrites) {
       // Seed students table with defaultStudents
       for (const s of defaultStudents) {
         await db.collection("students").updateOne(
@@ -181,7 +185,7 @@ export async function initializeDatabase() {
         const { _id, ...examData } = doc;
         return examData as any;
       }));
-    } else {
+    } else if (!skipStartupWrites) {
       // Seed mock_exams table with defaultMockExams
       for (const ex of defaultMockExams) {
         await db.collection("mock_exams").updateOne(
@@ -199,7 +203,7 @@ export async function initializeDatabase() {
         const { _id, ...attData } = doc;
         return attData as any;
       }));
-    } else {
+    } else if (!skipStartupWrites) {
       for (const att of defaultExamAttempts) {
         await db.collection("exam_attempts").updateOne(
           { id: att.id },
@@ -216,7 +220,7 @@ export async function initializeDatabase() {
         const { _id, ...ancData } = doc;
         return ancData as any;
       }));
-    } else {
+    } else if (!skipStartupWrites) {
       for (const anc of defaultAnnouncements) {
         await db.collection("announcements").updateOne(
           { id: anc.id },
@@ -233,7 +237,7 @@ export async function initializeDatabase() {
         const { _id, ...cenData } = doc;
         return cenData as any;
       }));
-    } else {
+    } else if (!skipStartupWrites) {
       for (const cen of defaultExamCenters) {
         await db.collection("exam_centers").updateOne(
           { id: cen.id },
@@ -265,7 +269,7 @@ export async function initializeDatabase() {
       const dbSlider = await db.collection("settings").findOne({ _id: "slider_images" as any });
       if (dbSlider && Array.isArray(dbSlider.images)) {
         sliderImages.splice(0, sliderImages.length, ...dbSlider.images);
-      } else {
+      } else if (!skipStartupWrites) {
         await db.collection("settings").updateOne(
           { _id: "slider_images" as any },
           { $setOnInsert: { images: defaultSliderImages } },
@@ -278,7 +282,7 @@ export async function initializeDatabase() {
 
     // Seed default users if empty
     const usersCount = await db.collection("users").countDocuments();
-    if (usersCount === 0) {
+    if (usersCount === 0 && !skipStartupWrites) {
       console.log("Seeding default users table...");
       // Seed Admin
       await db.collection("users").insertOne({

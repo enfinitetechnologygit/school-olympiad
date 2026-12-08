@@ -25,7 +25,7 @@ router.get("/", (req, res) => {
   res.json(students);
 });
 
-router.post("", async (req, res) => {
+const registerStudent = async (req: any, res: any, preview = false) => {
   const { name, classLevel, gender, dob, mobile, parentName, parentMobile, email, schoolId } = req.body;
 
   if (!name || !classLevel || !dob || !mobile || !schoolId) {
@@ -55,10 +55,15 @@ router.post("", async (req, res) => {
     return res.status(409).json({ error: "This mobile number is already registered. Contact the Olympiad office for assistance." });
   }
 
+  if (email && (typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))) return res.status(400).json({ error: "Enter a valid email address." });
+  if (email && students.some(s => s.email?.toLowerCase() === email.trim().toLowerCase())) return res.status(409).json({ error: "This email is already registered." });
+  if (!/^Class (?:[5-9]|1[0-2])$/.test(classLevel)) return res.status(400).json({ error: "Select a valid class (Class 5 to Class 12)." });
   const parentSchool = schools.find(s => s.id === schoolId);
   if (!parentSchool) {
     return res.status(400).json({ error: "Selected high school coordinate not found inside verified directories." });
   }
+
+  if (preview) return res.json({ status: "valid" });
 
   const genStudentId = getNextStudentId();
   const firstName = name.trim().split(/\s+/u)[0].toLowerCase();
@@ -102,10 +107,59 @@ router.post("", async (req, res) => {
 
   const { password: _passwordHash, ...studentDetails } = newStudent;
   res.set("Cache-Control", "no-store");
-  res.json({ status: "success", student: studentDetails, initialPassword: generatedPassword });
-});
+  return res.json({ status: "success", student: studentDetails, initialPassword: generatedPassword });
+};
+router.post("", (req, res) => registerStudent(req, res));
 
 // Process ₹200 Payment Simulation
+const bulkLoginAttempts = new Map<string, { count: number; until: number }>();
+router.post("/bulk-students", async (req, res) => {
+  const key = req.ip || "unknown";
+  const attempt = bulkLoginAttempts.get(key);
+  if (attempt && attempt.until > Date.now() && attempt.count >= 10) return res.status(429).json({ error: "Too many attempts. Try again later." });
+  if (!attempt || attempt.until <= Date.now()) bulkLoginAttempts.set(key, { count: 0, until: Date.now() + 15 * 60 * 1000 });
+  const { schoolId, password, rows, preview } = req.body;
+  const school = schools.find(s => s.id === schoolId && s.status === "APPROVED");
+  if (!school || typeof password !== "string") return res.status(401).json({ error: "Invalid school credentials." });
+  let hash = school.password;
+  if (dbConnected && db) {
+    const user = await db.collection("users").findOne({ email: school.email, role: "school" });
+    hash = user?.password;
+  }
+  if (!hash || !await bcryptjs.compare(password, hash)) {
+    bulkLoginAttempts.get(key)!.count++;
+    return res.status(401).json({ error: "Invalid school credentials." });
+  }
+  bulkLoginAttempts.delete(key);
+  if (!Array.isArray(rows) || rows.length === 0 || rows.length > 500) return res.status(400).json({ error: "Provide between 1 and 500 student rows." });
+  const seenMobile = new Set<string>();
+  const seenEmail = new Set<string>();
+  const results = [];
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    if (!row || typeof row !== "object") { results.push({ row: i + 2, status: "failed", error: "Invalid row." }); continue; }
+    if (row.gender && !["Male", "Female", "Other"].includes(row.gender)) { results.push({ row: row.rowNumber || i + 2, status: "failed", error: "Gender must be Male, Female, or Other." }); continue; }
+    if (row.parentMobile && !/^\d{10}$/.test(String(row.parentMobile))) { results.push({ row: row.rowNumber || i + 2, status: "failed", error: "Parent mobile must contain 10 digits." }); continue; }
+    const mobile = String(row.mobile ?? "").trim();
+    const email = String(row.email ?? "").trim().toLowerCase();
+    const duplicate = (mobile && seenMobile.has(mobile)) || (email && seenEmail.has(email));
+    if (mobile) seenMobile.add(mobile);
+    if (email) seenEmail.add(email);
+    if (duplicate) { results.push({ row: row.rowNumber || i + 2, status: "skipped", error: "Duplicate mobile number or email in this file." }); continue; }
+    let code = 200; let output: any;
+    const response: any = { status(n: number) { code = n; return this; }, set() { return this; }, json(value: any) { output = value; return this; } };
+    try {
+      await registerStudent({ body: { ...row, mobile, email, schoolId } }, response, preview === true);
+      const status = code === 409 ? "skipped" : code >= 400 ? "failed" : preview === true ? "valid" : "success";
+      results.push({ row: row.rowNumber || i + 2, status, error: output?.error });
+    } catch (error) {
+      console.error("Bulk student registration failed", error);
+      results.push({ row: row.rowNumber || i + 2, status: "failed", error: "Could not save this student." });
+    }
+  }
+  res.json({ results, summary: { successful: results.filter(r => r.status === "success").length, failed: results.filter(r => r.status === "failed").length, skipped: results.filter(r => r.status === "skipped").length } });
+});
+
 router.post("/:id/pay", async (req, res) => {
   const studentIdx = students.findIndex(s => s.id === req.params.id);
   if (studentIdx === -1) {
