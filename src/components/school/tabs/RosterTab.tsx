@@ -3,6 +3,7 @@ import { Search, Download, Plus, Users } from 'lucide-react';
 import { School, Student } from '../../../types';
 import Combobox from '../../ui/Combobox';
 import DatePicker from '../../ui/DatePicker';
+import BulkStudentUpload from '../components/BulkStudentUpload';
 
 const formatDateToDMY = (dateStr?: string): string => {
   if (!dateStr || dateStr.trim() === '') return '—';
@@ -22,6 +23,7 @@ const formatDateToDMY = (dateStr?: string): string => {
 
 interface RosterTabProps {
   school: School;
+  onImported: () => void;
   students: Student[];
   filteredStudents: Student[];
   searchTerm: string;
@@ -52,6 +54,7 @@ interface RosterTabProps {
 
 export default function RosterTab({
   school,
+  onImported,
   students,
   filteredStudents,
   searchTerm,
@@ -123,6 +126,8 @@ export default function RosterTab({
         </div>
       </div>
 
+      <BulkStudentUpload schoolId={school.id} onImported={onImported} />
+
       {/* Add Student Form overlay block */}
       {showAddForm && (
         <form onSubmit={handleBackdoorRegister} className="bg-white border border-blue-100 rounded-xl p-5 space-y-4">
@@ -176,9 +181,9 @@ export default function RosterTab({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="text-[10px] text-slate-500 font-bold block">Login Email Address</label>
+              <label className="text-[10px] text-slate-500 font-bold block">Email Address (optional)</label>
               <input 
-                type="email" required placeholder="e.g. ramesh@example.com"
+                type="email" placeholder="e.g. ramesh@example.com"
                 value={newEmail} onChange={(e) => setNewEmail(e.target.value)}
                 className="w-full mt-1 border rounded-lg p-2 text-xs"
               />
