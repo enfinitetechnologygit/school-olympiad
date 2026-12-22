@@ -87,7 +87,9 @@ export function useSchoolData({ user, onLogout }: UseSchoolDataProps) {
         throw new Error(data.error || "Register failed");
       }
 
-      alert(`Candidate registered successfully back-of-office! Automated Student ID: ${data.student.id}`);
+      alert(
+        `Candidate registered successfully!\n\nStudent ID: ${data.student.id}\nLogin mobile: ${data.student.loginMobile || data.student.mobile}\nInitial password: ${data.initialPassword}\n\nSave these login credentials before closing this message. The student must change the password when signing in.`
+      );
       setShowAddForm(false);
       setNewName('');
       setNewEmail('');

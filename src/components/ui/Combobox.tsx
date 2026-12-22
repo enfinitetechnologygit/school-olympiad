@@ -8,6 +8,7 @@ interface Option {
 }
 
 interface ComboboxProps {
+  id?: string;
   options: Option[];
   value: string | number;
   onChange: (value: any) => void;
@@ -17,6 +18,7 @@ interface ComboboxProps {
 }
 
 export default function Combobox({
+  id,
   options,
   value,
   onChange,
@@ -66,6 +68,7 @@ export default function Combobox({
         className="flex items-center justify-between w-full mt-1 bg-slate-50 hover:bg-slate-100/50 border border-slate-200 rounded-xl p-2.5 text-sm transition-all focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 cursor-pointer"
       >
         <input
+          id={id}
           type="text"
           required={required && !value}
           placeholder={selectedOption ? selectedOption.label : placeholder}

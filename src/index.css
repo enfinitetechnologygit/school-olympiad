@@ -75,6 +75,10 @@ body {
 }
 
 
+.school-roster-print {
+  display: none;
+}
+
 @media print {
   /* Reset layout containers for clean printing */
   html, body, #root, #eno-student-panel, .flex, main, div {
@@ -140,6 +144,76 @@ body {
   .no-print,
   .no-print * {
     display: none !important;
+  }
+}
+
+@page school-roster {
+  size: A4 landscape;
+  margin: 12mm;
+}
+
+@media print {
+  body:has(> .school-roster-print) > :not(.school-roster-print) {
+    display: none !important;
+  }
+
+  .school-roster-print {
+    display: block !important;
+    page: school-roster;
+    font-family: Arial, sans-serif;
+    color: #000;
+  }
+
+  .school-roster-print h1 {
+    font-size: 18pt;
+    font-weight: bold;
+    margin-bottom: 4mm;
+  }
+
+  .school-roster-print h2 {
+    font-size: 13pt;
+    font-weight: bold;
+    margin-bottom: 2mm;
+  }
+
+  .school-roster-print > p {
+    font-size: 10pt;
+    margin-bottom: 5mm;
+  }
+
+  .school-roster-print table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 9pt;
+  }
+
+  .school-roster-print thead {
+    display: table-header-group;
+  }
+
+  .school-roster-print tr {
+    break-inside: avoid;
+  }
+
+  .school-roster-print th,
+  .school-roster-print td {
+    border: 1px solid #888;
+    padding: 2.5mm;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+
+  .school-roster-print th {
+    background: #eee;
+    color: #000;
+    font-size: 8pt;
+    letter-spacing: normal;
+  }
+
+  .school-roster-print td p {
+    color: #000;
+    font-size: 9pt;
   }
 }
 

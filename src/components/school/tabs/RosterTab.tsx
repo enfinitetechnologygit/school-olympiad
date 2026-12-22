@@ -1,5 +1,6 @@
 import React from 'react';
-import { Search, Download, Plus, Users } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Search, Download, Plus, Users, Printer } from 'lucide-react';
 import { School, Student } from '../../../types';
 import Combobox from '../../ui/Combobox';
 import DatePicker from '../../ui/DatePicker';
@@ -84,28 +85,45 @@ export default function RosterTab({
     <div className="space-y-6">
       
       {/* Toolbar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3 flex-1 max-w-md">
-          <div className="relative flex-1">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-wrap items-end gap-3 flex-1">
+          <div className="relative flex-1 min-w-48">
             <Search className="absolute left-3 top-3 w-4.5 h-4.5 text-slate-400" />
             <input
               type="text"
+              aria-label="Search roster"
               placeholder="Filter standard, roll, or name..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full bg-white border border-slate-200 focus:border-blue-500 rounded-xl p-2.5 pl-10 text-xs text-slate-800 focus:bg-white outline-none"
             />
           </div>
-          <Combobox
-            options={[{ value: "ALL", label: "All Classes" }, ...["Class 5", "Class 6", "Class 7", "Class 8", "Class 9", "Class 10", "Class 11", "Class 12"].map((c) => ({ value: c, label: c }))] }
-            value={classFilter}
-            onChange={(val) => setClassFilter(val)}
-            placeholder="All Classes"
-            className="w-40"
-          />
+          <div className="w-40 shrink-0 text-xs font-semibold text-slate-600">
+            <label htmlFor="roster-class-filter">Filter by class</label>
+            <select
+              id="roster-class-filter"
+              value={classFilter}
+              onChange={(e) => setClassFilter(e.target.value)}
+              className="mt-1 w-full bg-white border border-slate-200 focus:border-blue-500 rounded-xl p-2.5 text-xs text-slate-800 outline-none"
+            >
+              <option value="ALL">All Classes</option>
+              {["Class 5", "Class 6", "Class 7", "Class 8", "Class 9", "Class 10", "Class 11", "Class 12"].map((classLevel) => (
+                <option key={classLevel} value={classLevel}>{classLevel}</option>
+              ))}
+            </select>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            disabled={filteredStudents.length === 0}
+            className="px-4 py-2 bg-white hover:bg-slate-50 border text-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <Printer className="w-4 h-4 text-slate-500" />
+            Print table
+          </button>
           <button
             onClick={handleDownloadRegistry}
             id="btn-download-roster"
@@ -126,6 +144,8 @@ export default function RosterTab({
         </div>
       </div>
 
+      <p role="status" className="text-xs text-slate-500">Showing {filteredStudents.length} of {students.length} students{classFilter !== 'ALL' ? ` · ${classFilter}` : ''}</p>
+
       <BulkStudentUpload schoolId={school.id} onImported={onImported} />
 
       {/* Add Student Form overlay block */}
@@ -136,8 +156,9 @@ export default function RosterTab({
           
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
             <div>
-              <label className="text-[10px] text-slate-500 font-bold block">Candidate Full Name</label>
+              <label htmlFor="roster-student-name" className="text-[10px] text-slate-500 font-bold block">Candidate Full Name</label>
               <input 
+                id="roster-student-name"
                 type="text" required placeholder="e.g. Ramesh Chandra"
                 value={newName} onChange={(e) => setNewName(e.target.value)}
                 className="w-full mt-1 border rounded-lg p-2 text-xs"
@@ -145,8 +166,9 @@ export default function RosterTab({
             </div>
 
             <div>
-              <label className="text-[10px] text-slate-500 font-bold block">Class Level (5-12)</label>
+              <label htmlFor="roster-student-class" className="text-[10px] text-slate-500 font-bold block">Class Level (5-12)</label>
               <Combobox
+                id="roster-student-class"
                 options={["Class 5", "Class 6", "Class 7", "Class 8", "Class 9", "Class 10", "Class 11", "Class 12"].map((cl) => ({ value: cl, label: cl }))}
                 value={newClass}
                 onChange={setNewClass}
@@ -155,8 +177,9 @@ export default function RosterTab({
             </div>
 
             <div>
-              <label className="text-[10px] text-slate-500 font-bold block">Gender</label>
+              <label htmlFor="roster-student-gender" className="text-[10px] text-slate-500 font-bold block">Gender</label>
               <Combobox
+                id="roster-student-gender"
                 options={[
                   { value: "Male", label: "Male" },
                   { value: "Female", label: "Female" },
@@ -169,8 +192,9 @@ export default function RosterTab({
             </div>
 
             <div>
-              <label className="text-[10px] text-slate-500 font-bold block">Candidate DOB</label>
+              <label htmlFor="roster-student-dob" className="text-[10px] text-slate-500 font-bold block">Candidate DOB</label>
               <DatePicker
+                id="roster-student-dob"
                 value={newDob}
                 onChange={setNewDob}
                 placeholder="Candidate DOB"
@@ -181,24 +205,27 @@ export default function RosterTab({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="text-[10px] text-slate-500 font-bold block">Email Address (optional)</label>
+              <label htmlFor="roster-student-email" className="text-[10px] text-slate-500 font-bold block">Email Address (optional)</label>
               <input 
+                id="roster-student-email"
                 type="email" placeholder="e.g. ramesh@example.com"
                 value={newEmail} onChange={(e) => setNewEmail(e.target.value)}
                 className="w-full mt-1 border rounded-lg p-2 text-xs"
               />
             </div>
             <div>
-              <label className="text-[10px] text-slate-500 font-bold block">Contact Mobile Number</label>
+              <label htmlFor="roster-student-mobile" className="text-[10px] text-slate-500 font-bold block">Contact Mobile Number</label>
               <input 
+                id="roster-student-mobile"
                 type="tel" required placeholder="Contact Mobile"
                 value={newMobile} onChange={(e) => setNewMobile(e.target.value)}
                 className="w-full mt-1 border rounded-lg p-2 text-xs"
               />
             </div>
             <div>
-              <label className="text-[10px] text-slate-500 font-bold block">Parent/Guardian Name</label>
+              <label htmlFor="roster-student-parent" className="text-[10px] text-slate-500 font-bold block">Parent/Guardian Name</label>
               <input 
+                id="roster-student-parent"
                 type="text" required placeholder="Father or Mother name"
                 value={newParent} onChange={(e) => setNewParent(e.target.value)}
                 className="w-full mt-1 border rounded-lg p-2 text-xs"
@@ -214,68 +241,83 @@ export default function RosterTab({
       )}
 
       {/* Students listing grid */}
-      <div className="bg-white border rounded-2xl overflow-hidden shadow-sm">
+      <div className="bg-white border rounded-2xl overflow-x-auto shadow-sm">
         {filteredStudents.length === 0 ? (
           <div className="p-10 text-center space-y-2">
             <Users className="w-10 h-10 text-slate-300 mx-auto" />
             <p className="text-sm font-semibold text-slate-500">No matching student registrations inside your campus link.</p>
           </div>
         ) : (
-          <table className="w-full text-left font-sans text-xs">
-            <thead>
-              <tr className="bg-slate-50 text-slate-600 font-bold border-b uppercase text-[9px] tracking-wider">
-                <th className="p-4">Enrollment Candidate Detail</th>
-                <th className="p-4">Class Standard</th>
-                <th className="p-4">DOB</th>
-                <th className="p-4">Contact Info</th>
-                <th className="p-4">Parent/Guardian</th>
-                <th className="p-4">Admit Serial</th>
-                <th className="p-4">Payment Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {filteredStudents.map((st, idx) => (
-                <tr key={idx} className="hover:bg-slate-50/40">
-                  <td className="p-4">
-                    <p className="font-extrabold text-slate-900">{st.name}</p>
-                    <p className="text-[10px] font-mono text-blue-600 font-bold mt-0.5">{st.id}</p>
-                  </td>
-                  <td className="p-4 font-semibold text-slate-700">{st.classLevel}</td>
-                  <td className="p-4 font-mono font-medium text-slate-700">{formatDateToDMY(st.dob)}</td>
-                  <td className="p-4">
-                    <p className="text-[11px] text-slate-600 font-light">{st.email}</p>
-                    <p className="text-[10px] text-slate-400 mt-0.5 font-mono">Mob: {st.mobile || "—"}</p>
-                  </td>
-                  <td className="p-4 font-semibold text-slate-700">{st.parentName || "—"}</td>
-                  <td className="p-4 font-mono font-bold text-slate-500">{st.admitCardNumber || "—"}</td>
-                  <td className="p-4">
-                    {st.paymentStatus === 'COMPLETED' ? (
-                      <div className="space-y-1">
-                        <span className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-wide">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
-                          Paid ✓
-                        </span>
-                        {st.paymentId && (
-                          <p className="text-[9px] font-mono text-slate-400">{st.paymentId}</p>
-                        )}
-                        {st.paymentDate && (
-                          <p className="text-[9px] text-slate-400">{new Date(st.paymentDate).toLocaleDateString('en-IN')}</p>
-                        )}
-                      </div>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 bg-amber-50 text-amber-700 border border-amber-200 text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-wide">
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse inline-block"></span>
-                        Pending
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <StudentRosterTable students={filteredStudents} />
         )}
       </div>
 
+      {createPortal(
+        <section className="school-roster-print" aria-label="Printable student roster">
+          <h1>{school.name}</h1>
+          <h2>Student Roster</h2>
+          <p>{classFilter === 'ALL' ? 'All Classes' : classFilter} · {filteredStudents.length} students{searchTerm.trim() ? ` · Search: ${searchTerm.trim()}` : ''}</p>
+          <StudentRosterTable students={filteredStudents} />
+        </section>,
+        document.body
+      )}
     </div>
+  );
+}
+
+function StudentRosterTable({ students }: { students: Student[] }) {
+  return (
+    <table className="w-full text-left font-sans text-xs">
+      <thead>
+        <tr className="bg-slate-50 text-slate-600 font-bold border-b uppercase text-[9px] tracking-wider">
+          <th className="p-4">Enrollment Candidate Detail</th>
+          <th className="p-4">Class Standard</th>
+          <th className="p-4">DOB</th>
+          <th className="p-4">Contact Info</th>
+          <th className="p-4">Parent/Guardian</th>
+          <th className="p-4">Admit Serial</th>
+          <th className="p-4">Payment Status</th>
+        </tr>
+      </thead>
+      <tbody className="divide-y">
+        {students.map((st) => (
+          <tr key={st.id} className="hover:bg-slate-50/40">
+            <td className="p-4">
+              <p className="font-extrabold text-slate-900">{st.name}</p>
+              <p className="text-[10px] font-mono text-blue-600 font-bold mt-0.5">{st.id}</p>
+            </td>
+            <td className="p-4 font-semibold text-slate-700">{st.classLevel}</td>
+            <td className="p-4 font-mono font-medium text-slate-700">{formatDateToDMY(st.dob)}</td>
+            <td className="p-4">
+              <p className="text-[11px] text-slate-600 font-light">{st.email}</p>
+              <p className="text-[10px] text-slate-400 mt-0.5 font-mono">Mob: {st.mobile || "—"}</p>
+            </td>
+            <td className="p-4 font-semibold text-slate-700">{st.parentName || "—"}</td>
+            <td className="p-4 font-mono font-bold text-slate-500">{st.admitCardNumber || "—"}</td>
+            <td className="p-4">
+              {st.paymentStatus === 'COMPLETED' ? (
+                <div className="space-y-1">
+                  <span className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-wide">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
+                    Paid ✓
+                  </span>
+                  {st.paymentId && (
+                    <p className="text-[9px] font-mono text-slate-400">{st.paymentId}</p>
+                  )}
+                  {st.paymentDate && (
+                    <p className="text-[9px] text-slate-400">{new Date(st.paymentDate).toLocaleDateString('en-IN')}</p>
+                  )}
+                </div>
+              ) : (
+                <span className="inline-flex items-center gap-1 bg-amber-50 text-amber-700 border border-amber-200 text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-wide">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse inline-block"></span>
+                  Pending
+                </span>
+              )}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

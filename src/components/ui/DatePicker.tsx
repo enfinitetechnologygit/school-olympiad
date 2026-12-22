@@ -3,6 +3,7 @@ import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from 'lucide-reac
 import { motion, AnimatePresence } from 'motion/react';
 
 interface DatePickerProps {
+  id?: string;
   value: string; // YYYY-MM-DD
   onChange: (value: string) => void;
   placeholder?: string;
@@ -11,6 +12,7 @@ interface DatePickerProps {
 }
 
 export default function DatePicker({
+  id,
   value,
   onChange,
   placeholder = "Select Date",
@@ -123,6 +125,7 @@ export default function DatePicker({
         className="flex items-center justify-between w-full mt-1 bg-slate-50 hover:bg-slate-100/50 border border-slate-200 rounded-xl p-2.5 text-sm transition-all focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 cursor-pointer"
       >
         <input
+          id={id}
           type="text"
           readOnly
           required={required}
